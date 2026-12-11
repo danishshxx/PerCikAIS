@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Invoice; 
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
+use App\Models\Invoice;
 use Illuminate\Support\Facades\Auth;
 use Midtrans\Config;
 use Midtrans\Snap;
@@ -24,8 +27,20 @@ class FinanceController extends Controller
         foreach ($invoices as $invoice) {
             if ($invoice->status === 'pending' && $invoice->order_id) {
                 try {
-                    $status = \Midtrans\Transaction::status($invoice->order_id);
-                    $this->updateInvoiceStatus($invoice, $status->transaction_status, $status->fraud_status ?? null);
+                    /** @var \stdClass $status */
+                    $status = (object) \Midtrans\Transaction::status((string) $invoice->order_id);
+                    $transactionStatus = $status->transaction_status ?? null;
+                    $fraudStatus = $status->fraud_status ?? null;
+
+                    if (!is_string($transactionStatus)) {
+                        throw new \UnexpectedValueException('Midtrans status response is missing transaction_status.');
+                    }
+
+                    $this->updateInvoiceStatus(
+                        $invoice,
+                        $transactionStatus,
+                        is_string($fraudStatus) ? $fraudStatus : null,
+                    );
                 } catch (\Exception $e) {
                     // Abaikan jika order_id belum terdaftar atau ada error koneksi
                 }
@@ -39,7 +54,7 @@ class FinanceController extends Controller
         return view('student.finance.index', compact('invoices', 'totalPending'));
     }
 
-    private function updateInvoiceStatus($invoice, $transaction, $fraud)
+    private function updateInvoiceStatus(Invoice $invoice, string $transaction, ?string $fraud): void
     {
         if ($transaction == 'capture') {
             if ($fraud == 'challenge') {
@@ -60,7 +75,7 @@ class FinanceController extends Controller
         }
     }
 
-    public function getSnapToken($id)
+    public function getSnapToken(string $id): JsonResponse
     {
         $invoice = Invoice::findOrFail($id);
 
@@ -92,7 +107,7 @@ class FinanceController extends Controller
         }
     }
 
-    public function handleNotification(Request $request)
+    public function handleNotification(Request $request): JsonResponse
     {
         Config::$serverKey = env('MIDTRANS_SERVER_KEY');
         Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
@@ -111,7 +126,7 @@ class FinanceController extends Controller
         }
     }
 
-    public function receipt($id)
+    public function receipt(string $id): View|RedirectResponse
     {
         $invoice = Invoice::where('user_id', Auth::id())->where('id', $id)->firstOrFail();
 
@@ -122,7 +137,7 @@ class FinanceController extends Controller
         return view('student.finance.receipt', compact('invoice'));
     }
 
-    public function downloadPDF($id)
+    public function downloadPDF(string $id)
     {
         $invoice = Invoice::where('user_id', Auth::id())->where('id', $id)->firstOrFail();
 

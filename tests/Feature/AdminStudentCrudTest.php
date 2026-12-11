@@ -27,7 +27,11 @@ class AdminStudentCrudTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.students'))
             ->assertOk()
-            ->assertSee('Test Student');
+            ->assertSee('Test Student')
+            ->assertSee(
+                'data-update-route="' . route('admin.students.update', ['user' => '__STUDENT_ID__']) . '"',
+                false,
+            );
 
         $this->actingAs($admin)
             ->patch(route('admin.students.update', $student), [

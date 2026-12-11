@@ -19,6 +19,8 @@ Sistem informasi akademik berbasis Laravel, dengan integrasi MySQL/LMS dan layan
 5. Buat database MySQL dan jalankan `php artisan migrate`.
 6. Jalankan `npm run build`, lalu `php artisan serve`.
 
-`database/init.sql` berisi schema MySQL dan catatan migrasi dari database baru, tanpa data pengguna/tagihan. Gunakan hanya untuk database kosong; untuk setup lokal biasa, jalankan `php artisan migrate`.
+`database/init.sql` berisi schema MySQL, metadata migrasi dari database baru, dan dua akun demo sintetis; tidak memuat data dari MySQL lokal. Import hanya ke database kosong; untuk setup lokal biasa, jalankan `php artisan migrate`.
+
+Dump tersebut juga berisi akun uji sintetis (`admin@example.test` dan `student@example.test`, keduanya memakai password `password`). Kredensial ini hanya untuk demo lokal/cloud terisolasi; hapus atau ganti sebelum sistem dibuka ke pengguna.
 
 Untuk production, `.env.example` memakai database cloud `10.0.2.4:3306`, `SESSION_DRIVER=database`, dan HTTPS. Isi kredensial hanya melalui environment/secrets deployment. Atur `RUST_BACKEND_URL` ke alamat layanan Rust yang dapat dijangkau dari web server dan isi `JWT_SECRET` dengan secret bersama backend Rust sebelum menggunakan login QR.

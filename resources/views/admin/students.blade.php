@@ -123,7 +123,12 @@
                 </button>
             </div>
 
-            <form id="editStudentForm" method="POST" class="p-6 space-y-5 transition-colors">
+            <form
+                id="editStudentForm"
+                method="POST"
+                data-update-route="{{ route('admin.students.update', ['user' => '__STUDENT_ID__']) }}"
+                class="p-6 space-y-5 transition-colors"
+            >
                 @csrf
                 @method('PATCH')
                 <div>
@@ -152,7 +157,7 @@
         const editModal = document.getElementById('editStudentModal');
         const editModalContent = document.getElementById('editModalContent');
         const editStudentForm = document.getElementById('editStudentForm');
-        const studentUpdateRoute = @json(route('admin.students.update', ['user' => '__STUDENT_ID__']));
+        const studentUpdateRoute = editStudentForm.dataset.updateRoute;
 
         document.querySelectorAll('[data-edit-student]').forEach((button) => {
             button.addEventListener('click', () => {

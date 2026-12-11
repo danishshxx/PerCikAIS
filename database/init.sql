@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 8.4.3, for Win64 (x86_64)
 --
--- Host: 127.0.0.1    Database: siakad_app_mysql_verify_29eac03a934c4468ba21b35bbf5fa45e
+-- Host: 127.0.0.1    Database: siakad_app_init_demo_20261211_1715
 -- ------------------------------------------------------
 -- Server version	8.4.3
 
@@ -36,7 +36,7 @@ CREATE TABLE `attendances` (
   `updated_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `attendances_user_id_foreign` (`user_id`),
-  CONSTRAINT `attendances_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
+  CONSTRAINT `attendances_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `User` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -148,7 +148,7 @@ CREATE TABLE `invoices` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `invoices_order_id_unique` (`order_id`),
   KEY `invoices_user_id_foreign` (`user_id`),
-  CONSTRAINT `invoices_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`) ON DELETE CASCADE
+  CONSTRAINT `invoices_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `User` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -328,13 +328,13 @@ LOCK TABLES `sessions` WRITE;
 UNLOCK TABLES;
 
 --
--- Table structure for table `user`
+-- Table structure for table `User`
 --
 
-DROP TABLE IF EXISTS `user`;
+DROP TABLE IF EXISTS `User`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
-CREATE TABLE `user` (
+CREATE TABLE `User` (
   `id` varchar(191) COLLATE utf8mb4_unicode_ci NOT NULL,
   `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -357,12 +357,13 @@ CREATE TABLE `user` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `user`
+-- Dumping data for table `User`
 --
 
-LOCK TABLES `user` WRITE;
-/*!40000 ALTER TABLE `user` DISABLE KEYS */;
-/*!40000 ALTER TABLE `user` ENABLE KEYS */;
+LOCK TABLES `User` WRITE;
+/*!40000 ALTER TABLE `User` DISABLE KEYS */;
+INSERT INTO `User` VALUES ('c000000000000000000000001','Demo Admin','admin@example.test','$2y$12$pzkafCQyjAb8ZnFfdhtLLOV6pcwfqFqeKw5OH4eKjWNkYXjOllXW6','ADMIN',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2025-12-31 17:00:00',NULL,'2025-12-31 17:00:00','2025-12-31 17:00:00'),('c000000000000000000000002','Demo Student','student@example.test','$2y$12$pzkafCQyjAb8ZnFfdhtLLOV6pcwfqFqeKw5OH4eKjWNkYXjOllXW6','STUDENT',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'2025-12-31 17:00:00',NULL,'2025-12-31 17:00:00','2025-12-31 17:00:00');
+/*!40000 ALTER TABLE `User` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
@@ -374,4 +375,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-11 17:06:00
+-- Dump completed on 2026-12-11 17:18:14
