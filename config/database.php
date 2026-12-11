@@ -66,11 +66,12 @@ return [
 
         'mysql_lms' => [
             'driver' => 'mysql',
-            'host' => env('DB_LMS_HOST', '127.0.0.1'),
-            'port' => env('DB_LMS_PORT', '3306'),
-            'database' => env('DB_LMS_DATABASE', 'lms_db'),
-            'username' => env('DB_LMS_USERNAME', 'root'),
-            'password' => env('DB_LMS_PASSWORD', ''),
+            'url' => env('DB_LMS_URL', env('LMS_DATABASE_URL')),
+            'host' => env('DB_LMS_HOST', env('LMS_DB_HOST', env('DB_HOST', '127.0.0.1'))),
+            'port' => env('DB_LMS_PORT', env('LMS_DB_PORT', env('DB_PORT', '3306'))),
+            'database' => env('DB_LMS_DATABASE', env('LMS_DB_DATABASE', env('DB_DATABASE', 'lms_db'))),
+            'username' => env('DB_LMS_USERNAME', env('LMS_DB_USERNAME', env('DB_USERNAME', 'root'))),
+            'password' => env('DB_LMS_PASSWORD', env('LMS_DB_PASSWORD', env('DB_PASSWORD', ''))),
             'charset' => 'utf8mb4',
             'collation' => 'utf8mb4_unicode_ci',
             'prefix' => '',
@@ -131,23 +132,6 @@ return [
             // 'encrypt' => env('DB_ENCRYPT', 'yes'),
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
-
-        'mysql_lms' => [
-        'driver' => 'mysql',
-        'url' => env('LMS_DATABASE_URL'),
-        'host' => env('LMS_DB_HOST', env('DB_HOST', '127.0.0.1')),
-        'port' => env('LMS_DB_PORT', env('DB_PORT', '3306')),
-        'database' => env('LMS_DB_DATABASE', env('DB_DATABASE')),
-        'username' => env('LMS_DB_USERNAME', env('DB_USERNAME', 'root')),
-        'password' => env('LMS_DB_PASSWORD', env('DB_PASSWORD', '')),
-        'unix_socket' => env('DB_SOCKET', ''),
-        'charset' => env('DB_CHARSET', 'utf8mb4'),
-        'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
-        'prefix' => '',
-        'prefix_indexes' => true,
-        'strict' => true,
-        'engine' => null,
-    ],
 
     ],
 

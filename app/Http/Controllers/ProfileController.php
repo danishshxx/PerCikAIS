@@ -14,13 +14,17 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): View
     {
+        /** @var User $user */
+        $user = $request->user();
+
         return view('student.profile.edit', [
-            'user' => $request->user(),
+            'user' => $user,
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        /** @var User $user */
         $user = $request->user();
 
         $validated = $request->validate([
@@ -73,6 +77,7 @@ class ProfileController extends Controller
             'password' => ['required', 'current_password'],
         ]);
 
+        /** @var User $user */
         $user = $request->user();
 
         auth()->logout();
@@ -91,6 +96,7 @@ class ProfileController extends Controller
 
     public function mobileQrPayload(Request $request): \Illuminate\Http\JsonResponse
     {
+        /** @var User $user */
         $user = $request->user();
         $token = null;
 
@@ -117,7 +123,11 @@ class ProfileController extends Controller
 
         // Fallback to local signing if backend call failed or was not available
         if (!$token) {
-            $secret = config('services.rust_backend.jwt_secret', 'percik-super-secret-jwt-key-2026-change-in-production');
+            $secret = config('services.rust_backend.jwt_secret');
+
+            if (!is_string($secret) || strlen($secret) < 32) {
+                abort(503, 'Mobile QR login requires a configured shared JWT_SECRET.');
+            }
 
             // Generate token payload matching backend structure
             $tokenPayload = [

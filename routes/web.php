@@ -6,7 +6,8 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TeacherController;
-use Illuminate\Support\Facades\Auth;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -39,8 +40,12 @@ Route::post('/finance/notification', [FinanceController::class, 'handleNotificat
 */
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', function () {
-        $user = Auth::user();
+    Route::get('/dashboard', function (Request $request) {
+        $user = $request->user();
+
+        if (!$user instanceof User) {
+            abort(401);
+        }
 
         if ($user->isAdmin()) {
             return redirect()->route('admin.dashboard');
@@ -92,6 +97,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::patch('/profile', [ProfileController::class, 'update'])
         ->name('profile.update');
+
+    Route::delete('/profile', [ProfileController::class, 'destroy'])
+        ->name('profile.destroy');
 
     Route::get('/profile/mobile-qr-payload', [ProfileController::class, 'mobileQrPayload'])
         ->name('profile.mobile-qr-payload');
@@ -155,12 +163,6 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('/teachers/store', [AdminController::class, 'storeTeacher'])
             ->name('teachers.store');
 
-        Route::patch('/teachers/{user}', [AdminController::class, 'updateTeacher'])
-            ->name('teachers.update');
-
-        Route::delete('/teachers/{user}', [AdminController::class, 'deleteTeacher'])
-            ->name('teachers.delete');
-
         Route::get('/subjects', [AdminController::class, 'subjects'])
             ->name('subjects');
 
@@ -179,23 +181,11 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('/attendance/store', [AdminController::class, 'storeAttendance'])
             ->name('attendance.store');
 
-        Route::patch('/attendance/{attendance}', [AdminController::class, 'updateAttendance'])
-            ->name('attendance.update');
-
-        Route::delete('/attendance/{attendance}', [AdminController::class, 'deleteAttendance'])
-            ->name('attendance.delete');
-
         Route::get('/finance', [AdminController::class, 'finance'])
             ->name('finance');
 
         Route::post('/finance/store', [AdminController::class, 'storeInvoice'])
             ->name('finance.store');
-
-        Route::patch('/finance/{invoice}', [AdminController::class, 'updateInvoice'])
-            ->name('finance.update');
-
-        Route::delete('/finance/{invoice}', [AdminController::class, 'deleteInvoice'])
-            ->name('finance.delete');
     });
 
 require __DIR__ . '/auth.php';

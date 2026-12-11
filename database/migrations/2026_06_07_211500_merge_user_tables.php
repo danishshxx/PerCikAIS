@@ -44,13 +44,38 @@ return new class extends Migration
             });
         }
 
+        if (!Schema::hasTable('User')) {
+            Schema::create('User', function (Blueprint $table) {
+                $table->string('id', 191)->primary();
+                $table->string('name');
+                $table->string('email')->unique();
+                $table->string('password');
+                $table->string('role')->default('STUDENT');
+                $table->string('profile_photo_path')->nullable();
+                $table->string('nis')->nullable();
+                $table->string('phone')->nullable();
+                $table->string('gender')->nullable();
+                $table->string('birth_place')->nullable();
+                $table->date('birth_date')->nullable();
+                $table->text('address')->nullable();
+                $table->timestamp('email_verified_at')->nullable();
+                $table->string('remember_token', 100)->nullable();
+                $table->timestamp('createdAt')->nullable();
+                $table->timestamp('updatedAt')->nullable();
+            });
+        }
+
         // 2. Copy passwords and profile fields from `users` to `User`
+        $userIdMap = [];
+
         if (Schema::hasTable('users') && Schema::hasTable('User')) {
             $laravelUsers = DB::table('users')->get();
             foreach ($laravelUsers as $u) {
                 $email = strtolower(trim($u->email));
                 $exists = DB::table('User')->where('email', $email)->first();
                 if ($exists) {
+                    $userIdMap[(string) $u->id] = (string) $exists->id;
+
                     // Update password and profile fields on User
                     DB::table('User')->where('id', $exists->id)->update([
                         'password' => $u->password,
@@ -64,7 +89,7 @@ return new class extends Migration
                     ]);
                 } else {
                     // Insert into User
-                    $id = $u->rust_user_id ?: 'c' . substr(str_replace('-', '', Illuminate\Support\Str::uuid()->toString()), 0, 24);
+                    $id = $u->rust_user_id ?? 'c' . substr(str_replace('-', '', Illuminate\Support\Str::uuid()->toString()), 0, 24);
                     DB::table('User')->insert([
                         'id' => $id,
                         'name' => $u->name,
@@ -81,39 +106,33 @@ return new class extends Migration
                         'createdAt' => $u->created_at ?: now(),
                         'updatedAt' => $u->updated_at ?: now(),
                     ]);
+
+                    $userIdMap[(string) $u->id] = (string) $id;
                 }
             }
         }
 
         // 3. Drop foreign keys on attendances and invoices if they exist
         if (Schema::hasTable('attendances')) {
-            $hasKey = collect(DB::select("
-                SELECT CONSTRAINT_NAME
-                FROM information_schema.KEY_COLUMN_USAGE
-                WHERE TABLE_SCHEMA = DATABASE()
-                  AND TABLE_NAME = 'attendances'
-                  AND CONSTRAINT_NAME = 'attendances_user_id_foreign'
-            "))->isNotEmpty();
+            $hasKey = collect(Schema::getForeignKeys('attendances'))
+                ->contains(fn (array $foreignKey) => in_array('user_id', $foreignKey['columns'], true)
+                    && strtolower($foreignKey['foreign_table']) === 'users');
 
             if ($hasKey) {
                 Schema::table('attendances', function (Blueprint $table) {
-                    $table->dropForeign('attendances_user_id_foreign');
+                    $table->dropForeign(['user_id']);
                 });
             }
         }
 
         if (Schema::hasTable('invoices')) {
-            $hasInvoiceKey = collect(DB::select("
-                SELECT CONSTRAINT_NAME
-                FROM information_schema.KEY_COLUMN_USAGE
-                WHERE TABLE_SCHEMA = DATABASE()
-                  AND TABLE_NAME = 'invoices'
-                  AND CONSTRAINT_NAME = 'invoices_user_id_foreign'
-            "))->isNotEmpty();
+            $hasInvoiceKey = collect(Schema::getForeignKeys('invoices'))
+                ->contains(fn (array $foreignKey) => in_array('user_id', $foreignKey['columns'], true)
+                    && strtolower($foreignKey['foreign_table']) === 'users');
 
             if ($hasInvoiceKey) {
                 Schema::table('invoices', function (Blueprint $table) {
-                    $table->dropForeign('invoices_user_id_foreign');
+                    $table->dropForeign(['user_id']);
                 });
             }
         }
@@ -135,6 +154,16 @@ return new class extends Migration
             Schema::table('sessions', function (Blueprint $table) {
                 $table->string('user_id', 191)->nullable()->change();
             });
+        }
+
+        foreach ($userIdMap as $legacyId => $userId) {
+            foreach (['attendances', 'invoices', 'sessions'] as $table) {
+                if (Schema::hasTable($table) && Schema::hasColumn($table, 'user_id')) {
+                    DB::table($table)
+                        ->where('user_id', $legacyId)
+                        ->update(['user_id' => $userId]);
+                }
+            }
         }
 
         // 5. Drop the redundant Laravel `users` table

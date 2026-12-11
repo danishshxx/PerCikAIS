@@ -10,6 +10,8 @@ use App\Models\LmsCourse;
 use App\Models\LmsUser;
 use Illuminate\Support\Str;
 use App\Services\LmsUserSyncService;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 
 class AdminController extends Controller
@@ -17,7 +19,7 @@ class AdminController extends Controller
     public function index()
     {
         // Hitung total buat ditampilin di atas layar Admin
-        $totalSiswa = User::where('role', 'student')->count();
+        $totalSiswa = User::whereRaw('LOWER(role) = ?', ['student'])->count();
         $totalPendapatan = Invoice::where('status', 'paid')->sum('amount');
         $totalTunggakan = Invoice::where('status', 'pending')->sum('amount');
 
@@ -26,13 +28,13 @@ class AdminController extends Controller
 
     public function students()
     {
-        $students = User::where('role', 'student')->orderBy('createdAt', 'desc')->get();
+        $students = User::whereRaw('LOWER(role) = ?', ['student'])->orderBy('createdAt', 'desc')->get();
         return view('admin.students', compact('students'));
     }
 
     public function teachers()
     {
-        $teachers = User::where('role', 'teacher')->orderBy('createdAt', 'desc')->get();
+        $teachers = User::whereRaw('LOWER(role) = ?', ['teacher'])->orderBy('createdAt', 'desc')->get();
         return view('admin.teachers', compact('teachers'));
     }
 
@@ -53,21 +55,58 @@ class AdminController extends Controller
     // Fungsi buat Simpan Data Siswa Baru
     public function storeStudent(Request $request)
     {
-        $student = User::create([
-                'name' => $request->name,
-                'email' => strtolower(trim($request->email)),
-                'password' => bcrypt('percik123'),
-                'role' => 'student',
-            ]);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique(User::class, 'email')],
+        ]);
 
-            app(LmsUserSyncService::class)->sync($student);
+        $student = User::create([
+            'name' => $validated['name'],
+            'email' => strtolower(trim($validated['email'])),
+            'password' => Str::password(40),
+            'role' => 'student',
+        ]);
+
+        app(LmsUserSyncService::class)->sync($student);
 
         return redirect()->route('admin.students')->with('success', 'Data siswa berhasil didaftarkan dan disinkronkan ke LMS.');
     }
 
+    public function updateStudent(Request $request, string $user)
+    {
+        $student = User::whereRaw('LOWER(role) = ?', ['student'])->findOrFail($user);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique(User::class, 'email')->ignore($student->id),
+            ],
+        ]);
+
+        $student->update([
+            'name' => $validated['name'],
+            'email' => strtolower(trim($validated['email'])),
+        ]);
+
+        app(LmsUserSyncService::class)->sync($student);
+
+        return redirect()->route('admin.students')->with('success', 'Data murid berhasil diperbarui.');
+    }
+
+    public function deleteStudent(string $user)
+    {
+        $student = User::whereRaw('LOWER(role) = ?', ['student'])->findOrFail($user);
+        $student->delete();
+
+        return redirect()->route('admin.students')->with('success', 'Data murid berhasil dihapus.');
+    }
+
     public function attendance()
     {
-        $students = User::where('role', 'student')->orderBy('name', 'asc')->get();
+        $students = User::whereRaw('LOWER(role) = ?', ['student'])->orderBy('name', 'asc')->get();
         // Tarik data absen khusus hari ini
         $todayAttendances = Attendance::with('user')->whereDate('attendance_date', date('Y-m-d'))->orderBy('created_at', 'desc')->get();
         
@@ -96,7 +135,7 @@ class AdminController extends Controller
 
     public function finance()
     {
-        $students = User::where('role', 'student')->orderBy('name', 'asc')->get();
+        $students = User::whereRaw('LOWER(role) = ?', ['student'])->orderBy('name', 'asc')->get();
         // Tarik semua tagihan yang ada, urutin dari yang paling baru
         $invoices = Invoice::orderBy('created_at', 'desc')->get();
         

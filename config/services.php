@@ -46,9 +46,9 @@ return [
     ],
 
     'rust_backend' => [
-        'url' => 'http://127.0.0.1:8080',
+        'url' => env('RUST_BACKEND_URL', env('RUST_BACKEND_PUBLIC_URL', 'https://api-percik.hbii.my.id')),
         'public_url' => env('RUST_BACKEND_PUBLIC_URL', 'https://api-percik.hbii.my.id'),
         'timeout' => env('RUST_BACKEND_TIMEOUT', 5),
-        'jwt_secret' => env('JWT_SECRET', 'percik-super-secret-jwt-key-2026-change-in-production'),
+        'jwt_secret' => env('JWT_SECRET'),
     ],
 ];
